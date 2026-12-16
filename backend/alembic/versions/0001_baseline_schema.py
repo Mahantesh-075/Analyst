@@ -20,6 +20,66 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
+def _split_sql_statements(sql: str) -> list[str]:
+    """Split PostgreSQL script into statements while respecting $$ blocks, quotes, and comments."""
+    statements: list[str] = []
+    buf: list[str] = []
+    i = 0
+    n = len(sql)
+    in_single = False
+    in_dollar = False
+    in_line_comment = False
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if in_line_comment:
+            buf.append(ch)
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+
+        if not in_single and not in_dollar and ch == "-" and nxt == "-":
+            buf.append("--")
+            in_line_comment = True
+            i += 2
+            continue
+
+        if not in_single and ch == "$" and nxt == "$":
+            buf.append("$$")
+            in_dollar = not in_dollar
+            i += 2
+            continue
+
+        if not in_dollar and ch == "'":
+            buf.append(ch)
+            if in_single and nxt == "'":
+                buf.append("'")
+                i += 2
+                continue
+            in_single = not in_single
+            i += 1
+            continue
+
+        if not in_single and not in_dollar and ch == ";":
+            stmt = "".join(buf).strip()
+            if stmt:
+                statements.append(stmt)
+            buf.clear()
+            i += 1
+            continue
+
+        buf.append(ch)
+        i += 1
+
+    tail = "".join(buf).strip()
+    if tail:
+        statements.append(tail)
+    return statements
+
+
 def upgrade() -> None:
     conn = op.get_bind()
     inspector = inspect(conn)
@@ -40,8 +100,7 @@ def upgrade() -> None:
         schema_sql = f.read()
 
     # Execute individual statements
-    statements = [stmt.strip() for stmt in schema_sql.split(";") if stmt.strip()]
-    for stmt in statements:
+    for stmt in _split_sql_statements(schema_sql):
         conn.execute(sa.text(stmt))
 
 
