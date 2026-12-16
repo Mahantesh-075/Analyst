@@ -1,4 +1,4 @@
-# Analyst — by Nexon AI Solutions
+# Analyst — by Mahantesh-075
 Trust-first data preparation and insight platform for small businesses and NGOs.
 
 ## Using this pack with Claude Code
@@ -12,3 +12,5 @@ Trust-first data preparation and insight platform for small businesses and NGOs.
 - `docs/SECURITY.md` threat model · `docs/EVALUATION.md` benchmark plan
 - `db/schema.sql` Postgres model · `schemas/*.json` LLM/chart/transform contracts
 - `TASKS.md` milestone plan · `.claude/commands/` reusable prompts
+
+Build with Python + Claude By Mahantesh-075
